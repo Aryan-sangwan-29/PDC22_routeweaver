@@ -8,107 +8,126 @@
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <nav class="nav">
-    <a class="brand" href="#top">
-      <span class="brand-mark">RW</span>
-      <span>RouteWeaver <small>INDIA</small></span>
-    </a>
-    <div class="nav-links">
-      <a href="#planner">Planner</a>
-      <a href="#results">Routes</a>
-      <a href="#map-section">Map &amp; Benchmarks</a>
-      <a href="#saved">Saved</a>
+  <!-- GATE: Home + Login/Create Account FIRST -->
+  <section id="authGate" class="gate">
+    <div class="gate-wrap">
+      <div class="gate-copy">
+        <p class="eyebrow">PDC22_routeweaver • All-India Transit</p>
+        <h1>RouteWeaver India</h1>
+        <p class="lead">Plan journeys from anywhere in India to anywhere in India — with optional Via stops, map pinning, satellite view, and multi-modal leg breakdowns.</p>
+        <ul class="gate-points">
+          <li><strong>From → Via → To:</strong> Add an intermediate city/stop to force custom corridors.</li>
+          <li><strong>Pin on Map:</strong> Click directly on India's map to drop Origin, Via, and Destination pins.</li>
+          <li><strong>3-Way Comparison:</strong> Fastest, Cheapest, and Fewest-Transfer options with Dijkstra vs A* benchmarks.</li>
+        </ul>
+      </div>
+
+      <div class="gate-auth">
+        <h2 id="gateTitle">Login to Continue</h2>
+        <p class="muted">Sign in or create an account to unlock the live planner and save routes.</p>
+        <form id="gateForm" class="auth-form">
+          <input id="gateName" type="text" placeholder="Full Name" hidden />
+          <input id="gateEmail" type="email" placeholder="Email Address" required />
+          <input id="gatePassword" type="password" placeholder="Password (min 6 chars)" required />
+          <button id="gateSubmit" class="btn btn-primary" type="submit">Login</button>
+        </form>
+        <p id="gateError" class="error-text" hidden></p>
+        <button id="gateToggle" class="link-btn" type="button">New user? Create an account</button>
+      </div>
     </div>
-    <div class="nav-auth">
-      <span id="dbStatus" class="db-pill">checking...</span>
-      <span id="userLabel" class="user-label" hidden></span>
-      <button id="authOpenBtn" class="btn btn-outline" type="button">Login</button>
-      <button id="logoutBtn" class="btn btn-outline" type="button" hidden>Logout</button>
-    </div>
-  </nav>
+  </section>
 
-  <header id="top" class="hero">
-    <div class="hero-inner">
-      <p class="eyebrow">All-India Transit • Dijkstra &amp; A* Engine</p>
-      <h1>Plan any route across India, stop by stop.</h1>
-      <p class="sub">Type any Indian city, station, or area to compare Fastest, Cheapest, and Fewest-Transfer journeys with clear boarding instructions.</p>
-
-      <div id="planner" class="search-bar">
-        <div class="ac-wrap">
-          <label for="originInput">From (India)</label>
-          <input id="originInput" type="text" placeholder="Type e.g. Rohtak, Rajiv Chowk, Jaipur..." autocomplete="off" />
-          <ul id="originSugg" class="sugg-list" hidden></ul>
-        </div>
-        <div class="ac-wrap">
-          <label for="destInput">To (India)</label>
-          <input id="destInput" type="text" placeholder="Type e.g. Gurugram, Chandigarh, Mumbai..." autocomplete="off" />
-          <ul id="destSugg" class="sugg-list" hidden></ul>
-        </div>
-        <button id="planBtn" class="btn btn-primary" type="button">Find Routes</button>
-      </div>
-      <p id="searchError" class="error-text" hidden></p>
-    </div>
-  </header>
-
-  <main class="container">
-    <section id="results" class="section">
-      <div class="section-head">
-        <h2>Route Options</h2>
-        <span id="distanceTag" class="muted">Enter origin &amp; destination above</span>
-      </div>
-      <div id="routesList" class="route-strip"></div>
-    </section>
-
-    <section id="map-section" class="section split">
-      <div class="split-left">
-        <h2>Live India Map</h2>
-        <div id="map" class="map-box"></div>
-      </div>
-      <div class="split-right">
-        <h2>Algorithm Benchmark (Dijkstra vs A*)</h2>
-        <p class="muted">Lower visited nodes means faster pathfinding via A* geo-heuristic.</p>
-        <canvas id="benchChart" height="230"></canvas>
-      </div>
-    </section>
-
-    <section id="saved" class="section">
-      <div class="section-head">
-        <h2>Your Saved Routes</h2>
-        <span class="muted">Login to save routes under your account</span>
-      </div>
-      <ul id="savedList" class="saved-rows"></ul>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="footer-inner">
-      <div>
-        <strong>RouteWeaver India</strong>
-        <p class="muted">PDC22_routeweaver • Multi-modal transit planner built with Express, Leaflet, Chart.js &amp; Neon PostgreSQL.</p>
-      </div>
-      <div class="footer-links">
+  <!-- MAIN APP (Visible only after login) -->
+  <div id="appShell" hidden>
+    <nav class="nav">
+      <a class="brand" href="#top"><span class="brand-mark">RW</span><span>RouteWeaver <small>INDIA</small></span></a>
+      <div class="nav-links">
         <a href="#planner">Search</a>
-        <a href="#results">Comparison</a>
-        <a href="#map-section">Benchmarks</a>
+        <a href="#map-section">Map &amp; Pin</a>
+        <a href="#results">Routes</a>
+        <a href="#saved">Saved</a>
       </div>
-    </div>
-  </footer>
+      <div class="nav-auth">
+        <span id="dbStatus" class="db-pill">checking...</span>
+        <span id="userLabel" class="user-label"></span>
+        <button id="logoutBtn" class="btn btn-outline" type="button">Logout</button>
+      </div>
+    </nav>
 
-  <div id="authModal" class="modal" hidden>
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="authTitle">Login to RouteWeaver</h3>
-        <button id="authCloseBtn" class="icon-btn" type="button">&times;</button>
+    <header id="planner" class="hero">
+      <div class="hero-inner">
+        <h1>From → Via → To (India)</h1>
+        <p class="sub">Type manual places for suggestions, or click directly on the large map below to pin points.</p>
+        <div class="search-bar-3">
+          <div class="ac-wrap">
+            <label for="originInput">From</label>
+            <input id="originInput" type="text" placeholder="e.g. Rohtak, Connaught Place..." autocomplete="off" />
+            <ul id="originSugg" class="sugg-list" hidden></ul>
+          </div>
+          <div class="ac-wrap">
+            <label for="viaInput">Via (Optional)</label>
+            <input id="viaInput" type="text" placeholder="e.g. Jaipur, Panipat..." autocomplete="off" />
+            <ul id="viaSugg" class="sugg-list" hidden></ul>
+          </div>
+          <div class="ac-wrap">
+            <label for="destInput">To</label>
+            <input id="destInput" type="text" placeholder="e.g. Gurugram, Udaipur..." autocomplete="off" />
+            <ul id="destSugg" class="sugg-list" hidden></ul>
+          </div>
+          <button id="planBtn" class="btn btn-primary" type="button">Find Routes</button>
+        </div>
+        <p id="searchError" class="error-text" hidden></p>
       </div>
-      <form id="authForm" class="auth-form">
-        <input id="authName" type="text" placeholder="Full Name" hidden />
-        <input id="authEmail" type="email" placeholder="Email Address" required />
-        <input id="authPassword" type="password" placeholder="Password (min 6 chars)" required />
-        <button id="authSubmit" class="btn btn-primary" type="submit">Login</button>
-      </form>
-      <p id="authError" class="error-text" hidden></p>
-      <button id="authToggleBtn" class="link-btn" type="button">New user? Create an account</button>
-    </div>
+    </header>
+
+    <main class="container">
+      <section id="map-section" class="section">
+        <div class="section-head">
+          <h2>Interactive India Map (Large View)</h2>
+          <div class="map-toolbar">
+            <button class="chip active" data-pin="origin" type="button">Pin: From</button>
+            <button class="chip" data-pin="via" type="button">Pin: Via</button>
+            <button class="chip" data-pin="destination" type="button">Pin: To</button>
+            <button id="clearPinsBtn" class="chip" type="button">Clear Pins</button>
+            <button id="satBtn" class="chip" type="button">Satellite Mode</button>
+          </div>
+        </div>
+        <div id="map" class="map-box-lg"></div>
+      </section>
+
+      <section id="results" class="section">
+        <div class="section-head">
+          <h2>Route Comparison</h2>
+          <span id="distanceTag" class="muted">Select or pin locations to compute</span>
+        </div>
+        <div id="routesList" class="route-strip"></div>
+      </section>
+
+      <section class="section split">
+        <div>
+          <h2>Dijkstra vs A* Benchmark</h2>
+          <p class="muted">Visited nodes comparison across Fastest, Cheapest, and Fewest-Transfer modes.</p>
+        </div>
+        <div>
+          <canvas id="benchChart" height="220"></canvas>
+        </div>
+      </section>
+
+      <section id="saved" class="section">
+        <div class="section-head">
+          <h2>Saved Routes</h2>
+          <span class="muted">Road distances are OSRM-backed; transit legs are heuristic estimates without live IRCTC/DTC feeds.</span>
+        </div>
+        <ul id="savedList" class="saved-rows"></ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <strong>RouteWeaver India</strong>
+        <span class="muted">PDC22_routeweaver • Multi-user transit planner</span>
+      </div>
+    </footer>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

@@ -14,9 +14,6 @@ export function renderBenchmark(benchmarks = []) {
         { label: "A* Nodes", data: benchmarks.map((b) => b.astar?.visitedNodes ?? 0), backgroundColor: "#06b6d4" }
       ]
     },
-    options: {
-      responsive: true,
-      plugins: { legend: { labels: { color: "#cbd5e1" } } }
-    }
+    options: { responsive: true, plugins: { legend: { labels: { color: "#cbd5e1" } } } }
   });
 }

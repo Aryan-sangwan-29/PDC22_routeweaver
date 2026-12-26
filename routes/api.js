@@ -29,9 +29,7 @@ router.get("/geocode", async (req, res) => {
 
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`;
-    const response = await fetch(url, {
-      headers: { "User-Agent": "PDC22_RouteWeaver/2.0 (student project)" }
-    });
+    const response = await fetch(url, { headers: { "User-Agent": "PDC22_RouteWeaver/3.0" } });
     const data = await response.json();
     const results = (Array.isArray(data) ? data : []).map((item) => ({
       name: item.display_name,
@@ -45,12 +43,28 @@ router.get("/geocode", async (req, res) => {
   }
 });
 
-router.post("/route", async (req, res) => {
-  const { origin, destination } = req.body || {};
-  if (!origin?.lat || !destination?.lat) {
-    return res.status(400).json({ error: "Select both origin and destination from India suggestions." });
+router.get("/reverse-geocode", async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return res.status(400).json({ error: "Invalid coordinates" });
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
+    const response = await fetch(url, { headers: { "User-Agent": "PDC22_RouteWeaver/3.0" } });
+    const data = await response.json();
+    const shortName = data?.name || data?.address?.city || data?.address?.town || data?.address?.village || `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    res.json({ name: data?.display_name || shortName, shortName, lat, lng });
+  } catch {
+    res.json({ name: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, shortName: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat, lng });
   }
-  const result = buildIndiaRoutes(origin, destination);
+});
+
+router.post("/route", async (req, res) => {
+  const { origin, via, destination } = req.body || {};
+  if (!origin?.lat || !destination?.lat) {
+    return res.status(400).json({ error: "Select or pin both Origin and Destination in India." });
+  }
+  const result = await buildIndiaRoutes(origin, destination, via?.lat ? via : null);
   res.json(result);
 });
 
@@ -73,17 +87,16 @@ router.post("/auth/login", async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) return res.status(400).json({ error: "Email and password required." });
   const user = await findUserByEmail(email.trim().toLowerCase());
-  if (!user) return res.status(401).json({ error: "Invalid email or password." });
-  const ok = await bcrypt.compare(password, user.password_hash);
-  if (!ok) return res.status(401).json({ error: "Invalid email or password." });
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
   const safeUser = { id: user.id, name: user.name, email: user.email };
   const token = jwt.sign(safeUser, JWT_SECRET, { expiresIn: "7d" });
   res.json({ user: safeUser, token });
 });
 
 router.get("/saved-routes", authRequired, async (req, res) => {
-  const routes = await listSavedRoutes(req.user.id);
-  res.json({ routes });
+  res.json({ routes: await listSavedRoutes(req.user.id) });
 });
 
 router.post("/saved-routes", authRequired, async (req, res) => {
