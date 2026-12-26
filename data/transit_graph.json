@@ -1,0 +1,20 @@
+{
+  "stops": [
+    { "id": "RTK", "name": "Rohtak Bus Stand", "mode": "bus", "lat": 28.8955, "lng": 76.6066 },
+    { "id": "BHD", "name": "Bahadurgarh City Metro", "mode": "metro", "lat": 28.6926, "lng": 76.9242 },
+    { "id": "MND", "name": "Mundka Metro", "mode": "metro", "lat": 28.6838, "lng": 77.0329 },
+    { "id": "RIV", "name": "Rajiv Chowk Metro", "mode": "metro", "lat": 28.6328, "lng": 77.2197 },
+    { "id": "HDS", "name": "HUDA City Centre (Millennium)", "mode": "metro", "lat": 28.4595, "lng": 77.0726 },
+    { "id": "CYB", "name": "CyberHub Rapid Link", "mode": "feeder", "lat": 28.4946, "lng": 77.0887 },
+    { "id": "KSH", "name": "Kashmere Gate ISBT", "mode": "bus", "lat": 28.6675, "lng": 77.2282 }
+  ],
+  "edges": [
+    { "from": "RTK", "to": "BHD", "mode": "bus", "line": "HR-Bus-101", "minutes": 52, "fare": 65 },
+    { "from": "BHD", "to": "MND", "mode": "metro", "line": "Green Line", "minutes": 18, "fare": 30 },
+    { "from": "MND", "to": "RIV", "mode": "metro", "line": "Green->Blue", "minutes": 34, "fare": 40, "transfer": true },
+    { "from": "RIV", "to": "HDS", "mode": "metro", "line": "Yellow Line", "minutes": 29, "fare": 45 },
+    { "from": "HDS", "to": "CYB", "mode": "feeder", "line": "Rapid Shuttle", "minutes": 16, "fare": 25, "transfer": true },
+    { "from": "RIV", "to": "KSH", "mode": "metro", "line": "Yellow Line", "minutes": 12, "fare": 20 },
+    { "from": "KSH", "to": "RTK", "mode": "bus", "line": "ISBT-Express", "minutes": 85, "fare": 110 }
+  ]
+}

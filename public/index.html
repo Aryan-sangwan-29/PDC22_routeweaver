@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDC22_Outreach — RouteWeaver</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="rw-header">
+    <div class="rw-brand">
+      <span class="rw-dot"></span>
+      <span>RouteWeaver</span>
+      <span class="rw-pill">PDC22_Outreach</span>
+    </div>
+    <div class="rw-actions">
+      <span id="dbBadge" class="rw-mono rw-muted">db: checking...</span>
+      <button id="themeBtn" class="rw-btn rw-btn-sm" type="button">Light Mode</button>
+    </div>
+  </header>
+
+  <main class="rw-main">
+    <section class="rw-hero">
+      <h1>Multi-Modal Transit Planner</h1>
+      <p class="rw-muted">Compare fastest, cheapest, and fewest-transfer routes using custom Dijkstra &amp; A*.</p>
+    </section>
+
+    <section class="rw-panel rw-search-card">
+      <div class="rw-grid-3">
+        <label class="rw-field">
+          <span>Origin</span>
+          <select id="originSelect" class="rw-select"></select>
+        </label>
+        <label class="rw-field">
+          <span>Destination</span>
+          <select id="destSelect" class="rw-select"></select>
+        </label>
+        <div class="rw-field rw-align-end">
+          <button id="planBtn" class="rw-btn rw-btn-primary" type="button">Plan Routes</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="routesGrid" class="rw-grid-3"></section>
+
+    <section class="rw-grid-2">
+      <div class="rw-panel">
+        <h2 class="rw-title">Corridor Map</h2>
+        <div id="map" class="rw-map"></div>
+      </div>
+      <div class="rw-panel">
+        <h2 class="rw-title">Dijkstra vs A* Benchmark</h2>
+        <canvas id="benchChart" height="240"></canvas>
+      </div>
+    </section>
+
+    <section class="rw-panel">
+      <h2 class="rw-title">Saved Routes</h2>
+      <ul id="savedList" class="rw-saved-list"></ul>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
