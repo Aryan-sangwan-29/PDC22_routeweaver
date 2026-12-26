@@ -7,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let cachedGraph = null;
+const memoryUsers = [];
 const memorySavedRoutes = [];
 
 export async function loadGraph() {
@@ -30,20 +31,55 @@ export async function getHealthStatus() {
   }
 }
 
-export async function listSavedRoutes() {
+export async function findUserByEmail(email) {
+  const client = getPool();
+  if (client) {
+    try {
+      await initDb();
+      const { rows } = await client.query("SELECT * FROM rw_users WHERE email = $1 LIMIT 1", [email]);
+      return rows[0] || null;
+    } catch {
+      // fallback
+    }
+  }
+  return memoryUsers.find((u) => u.email === email) || null;
+}
+
+export async function createUser({ name, email, password_hash }) {
   const client = getPool();
   if (client) {
     try {
       await initDb();
       const { rows } = await client.query(
-        "SELECT * FROM rw_saved_routes ORDER BY id DESC LIMIT 30"
+        "INSERT INTO rw_users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email",
+        [name, email, password_hash]
+      );
+      return rows[0];
+    } catch (err) {
+      if (err.code === "23505") throw new Error("Email already registered");
+    }
+  }
+  if (memoryUsers.some((u) => u.email === email)) throw new Error("Email already registered");
+  const user = { id: Date.now(), name, email, password_hash };
+  memoryUsers.push(user);
+  return { id: user.id, name: user.name, email: user.email };
+}
+
+export async function listSavedRoutes(userId) {
+  const client = getPool();
+  if (client) {
+    try {
+      await initDb();
+      const { rows } = await client.query(
+        "SELECT * FROM rw_saved_routes WHERE user_id = $1 ORDER BY id DESC LIMIT 30",
+        [userId]
       );
       return rows;
     } catch {
-      return memorySavedRoutes;
+      // fallback
     }
   }
-  return memorySavedRoutes;
+  return memorySavedRoutes.filter((r) => r.user_id === userId);
 }
 
 export async function saveRoute(entry) {
@@ -53,13 +89,14 @@ export async function saveRoute(entry) {
       await initDb();
       const { rows } = await client.query(
         `INSERT INTO rw_saved_routes
-          (label, origin_id, destination_id, mode, total_minutes, total_fare, transfers)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+          (user_id, label, origin_name, destination_name, mode, total_minutes, total_fare, transfers)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING *`,
         [
+          entry.user_id,
           entry.label,
-          entry.origin_id,
-          entry.destination_id,
+          entry.origin_name,
+          entry.destination_name,
           entry.mode,
           entry.total_minutes,
           entry.total_fare,
@@ -68,7 +105,7 @@ export async function saveRoute(entry) {
       );
       return rows[0];
     } catch {
-      // Fallback below
+      // fallback
     }
   }
   const record = { id: Date.now(), created_at: new Date().toISOString(), ...entry };

@@ -1,49 +1,98 @@
 import { Router } from "express";
-import { planAllRoutes } from "../engine/routerEngine.js";
-import { getHealthStatus, listSavedRoutes, loadGraph, saveRoute } from "../db/store.js";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { buildIndiaRoutes } from "../engine/indiaPlanner.js";
+import { createUser, findUserByEmail, getHealthStatus, listSavedRoutes, saveRoute } from "../db/store.js";
 
 const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET || "routeweaver-dev-secret-change-me";
+
+function authRequired(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "Login required" });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    return next();
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired session" });
+  }
+}
 
 router.get("/health", async (_req, res) => {
-  const status = await getHealthStatus();
-  res.json(status);
+  res.json(await getHealthStatus());
 });
 
-router.get("/stops", async (_req, res) => {
-  const graph = await loadGraph();
-  res.json({ stops: graph.stops, edgesCount: graph.edges.length });
+router.get("/geocode", async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (q.length < 2) return res.json({ results: [] });
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`;
+    const response = await fetch(url, {
+      headers: { "User-Agent": "PDC22_RouteWeaver/2.0 (student project)" }
+    });
+    const data = await response.json();
+    const results = (Array.isArray(data) ? data : []).map((item) => ({
+      name: item.display_name,
+      shortName: item.name || item.display_name.split(",")[0],
+      lat: Number(item.lat),
+      lng: Number(item.lon)
+    }));
+    res.json({ results });
+  } catch (err) {
+    res.status(502).json({ error: "Location search failed", detail: err.message });
+  }
 });
 
 router.post("/route", async (req, res) => {
   const { origin, destination } = req.body || {};
-  if (!origin || !destination) {
-    return res.status(400).json({ error: "origin and destination are required" });
+  if (!origin?.lat || !destination?.lat) {
+    return res.status(400).json({ error: "Select both origin and destination from India suggestions." });
   }
-  if (origin === destination) {
-    return res.status(400).json({ error: "origin and destination must be different" });
-  }
-  const graph = await loadGraph();
-  const result = planAllRoutes(graph, origin, destination);
-  if (!result.routes.length) {
-    return res.status(404).json({ error: "No route found between selected stops" });
-  }
+  const result = buildIndiaRoutes(origin, destination);
   res.json(result);
 });
 
-router.get("/saved-routes", async (_req, res) => {
-  const items = await listSavedRoutes();
-  res.json({ routes: items });
+router.post("/auth/register", async (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !password || password.length < 6) {
+    return res.status(400).json({ error: "Name, email, and password (6+ chars) required." });
+  }
+  try {
+    const password_hash = await bcrypt.hash(password, 10);
+    const user = await createUser({ name: name.trim(), email: email.trim().toLowerCase(), password_hash });
+    const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: "7d" });
+    res.status(201).json({ user, token });
+  } catch (err) {
+    res.status(409).json({ error: err.message });
+  }
 });
 
-router.post("/saved-routes", async (req, res) => {
-  const { label, origin_id, destination_id, mode, total_minutes, total_fare, transfers } = req.body || {};
-  if (!origin_id || !destination_id) {
-    return res.status(400).json({ error: "origin_id and destination_id are required" });
-  }
+router.post("/auth/login", async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: "Email and password required." });
+  const user = await findUserByEmail(email.trim().toLowerCase());
+  if (!user) return res.status(401).json({ error: "Invalid email or password." });
+  const ok = await bcrypt.compare(password, user.password_hash);
+  if (!ok) return res.status(401).json({ error: "Invalid email or password." });
+  const safeUser = { id: user.id, name: user.name, email: user.email };
+  const token = jwt.sign(safeUser, JWT_SECRET, { expiresIn: "7d" });
+  res.json({ user: safeUser, token });
+});
+
+router.get("/saved-routes", authRequired, async (req, res) => {
+  const routes = await listSavedRoutes(req.user.id);
+  res.json({ routes });
+});
+
+router.post("/saved-routes", authRequired, async (req, res) => {
+  const { label, origin_name, destination_name, mode, total_minutes, total_fare, transfers } = req.body || {};
   const saved = await saveRoute({
-    label: label || `${origin_id} -> ${destination_id}`,
-    origin_id,
-    destination_id,
+    user_id: req.user.id,
+    label: label || `${origin_name} -> ${destination_name}`,
+    origin_name,
+    destination_name,
     mode: mode || "fastest",
     total_minutes: Number(total_minutes || 0),
     total_fare: Number(total_fare || 0),

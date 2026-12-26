@@ -1,65 +1,115 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDC22_Outreach — RouteWeaver</title>
+  <title>RouteWeaver India — Multi-Modal Transit Planner</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <header class="rw-header">
-    <div class="rw-brand">
-      <span class="rw-dot"></span>
-      <span>RouteWeaver</span>
-      <span class="rw-pill">PDC22_Outreach</span>
+  <nav class="nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark">RW</span>
+      <span>RouteWeaver <small>INDIA</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="#planner">Planner</a>
+      <a href="#results">Routes</a>
+      <a href="#map-section">Map &amp; Benchmarks</a>
+      <a href="#saved">Saved</a>
     </div>
-    <div class="rw-actions">
-      <span id="dbBadge" class="rw-mono rw-muted">db: checking...</span>
-      <button id="themeBtn" class="rw-btn rw-btn-sm" type="button">Light Mode</button>
+    <div class="nav-auth">
+      <span id="dbStatus" class="db-pill">checking...</span>
+      <span id="userLabel" class="user-label" hidden></span>
+      <button id="authOpenBtn" class="btn btn-outline" type="button">Login</button>
+      <button id="logoutBtn" class="btn btn-outline" type="button" hidden>Logout</button>
+    </div>
+  </nav>
+
+  <header id="top" class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">All-India Transit • Dijkstra &amp; A* Engine</p>
+      <h1>Plan any route across India, stop by stop.</h1>
+      <p class="sub">Type any Indian city, station, or area to compare Fastest, Cheapest, and Fewest-Transfer journeys with clear boarding instructions.</p>
+
+      <div id="planner" class="search-bar">
+        <div class="ac-wrap">
+          <label for="originInput">From (India)</label>
+          <input id="originInput" type="text" placeholder="Type e.g. Rohtak, Rajiv Chowk, Jaipur..." autocomplete="off" />
+          <ul id="originSugg" class="sugg-list" hidden></ul>
+        </div>
+        <div class="ac-wrap">
+          <label for="destInput">To (India)</label>
+          <input id="destInput" type="text" placeholder="Type e.g. Gurugram, Chandigarh, Mumbai..." autocomplete="off" />
+          <ul id="destSugg" class="sugg-list" hidden></ul>
+        </div>
+        <button id="planBtn" class="btn btn-primary" type="button">Find Routes</button>
+      </div>
+      <p id="searchError" class="error-text" hidden></p>
     </div>
   </header>
 
-  <main class="rw-main">
-    <section class="rw-hero">
-      <h1>Multi-Modal Transit Planner</h1>
-      <p class="rw-muted">Compare fastest, cheapest, and fewest-transfer routes using custom Dijkstra &amp; A*.</p>
+  <main class="container">
+    <section id="results" class="section">
+      <div class="section-head">
+        <h2>Route Options</h2>
+        <span id="distanceTag" class="muted">Enter origin &amp; destination above</span>
+      </div>
+      <div id="routesList" class="route-strip"></div>
     </section>
 
-    <section class="rw-panel rw-search-card">
-      <div class="rw-grid-3">
-        <label class="rw-field">
-          <span>Origin</span>
-          <select id="originSelect" class="rw-select"></select>
-        </label>
-        <label class="rw-field">
-          <span>Destination</span>
-          <select id="destSelect" class="rw-select"></select>
-        </label>
-        <div class="rw-field rw-align-end">
-          <button id="planBtn" class="rw-btn rw-btn-primary" type="button">Plan Routes</button>
-        </div>
+    <section id="map-section" class="section split">
+      <div class="split-left">
+        <h2>Live India Map</h2>
+        <div id="map" class="map-box"></div>
+      </div>
+      <div class="split-right">
+        <h2>Algorithm Benchmark (Dijkstra vs A*)</h2>
+        <p class="muted">Lower visited nodes means faster pathfinding via A* geo-heuristic.</p>
+        <canvas id="benchChart" height="230"></canvas>
       </div>
     </section>
 
-    <section id="routesGrid" class="rw-grid-3"></section>
-
-    <section class="rw-grid-2">
-      <div class="rw-panel">
-        <h2 class="rw-title">Corridor Map</h2>
-        <div id="map" class="rw-map"></div>
+    <section id="saved" class="section">
+      <div class="section-head">
+        <h2>Your Saved Routes</h2>
+        <span class="muted">Login to save routes under your account</span>
       </div>
-      <div class="rw-panel">
-        <h2 class="rw-title">Dijkstra vs A* Benchmark</h2>
-        <canvas id="benchChart" height="240"></canvas>
-      </div>
-    </section>
-
-    <section class="rw-panel">
-      <h2 class="rw-title">Saved Routes</h2>
-      <ul id="savedList" class="rw-saved-list"></ul>
+      <ul id="savedList" class="saved-rows"></ul>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>RouteWeaver India</strong>
+        <p class="muted">PDC22_routeweaver • Multi-modal transit planner built with Express, Leaflet, Chart.js &amp; Neon PostgreSQL.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#planner">Search</a>
+        <a href="#results">Comparison</a>
+        <a href="#map-section">Benchmarks</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="authModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="authTitle">Login to RouteWeaver</h3>
+        <button id="authCloseBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+      <form id="authForm" class="auth-form">
+        <input id="authName" type="text" placeholder="Full Name" hidden />
+        <input id="authEmail" type="email" placeholder="Email Address" required />
+        <input id="authPassword" type="password" placeholder="Password (min 6 chars)" required />
+        <button id="authSubmit" class="btn btn-primary" type="submit">Login</button>
+      </form>
+      <p id="authError" class="error-text" hidden></p>
+      <button id="authToggleBtn" class="link-btn" type="button">New user? Create an account</button>
+    </div>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>

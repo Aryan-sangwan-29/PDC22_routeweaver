@@ -26,11 +26,22 @@ export async function initDb() {
   if (dbReady) return true;
 
   await client.query(`
+    CREATE TABLE IF NOT EXISTS rw_users (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await client.query(`
     CREATE TABLE IF NOT EXISTS rw_saved_routes (
       id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES rw_users(id) ON DELETE CASCADE,
       label TEXT NOT NULL,
-      origin_id TEXT NOT NULL,
-      destination_id TEXT NOT NULL,
+      origin_name TEXT NOT NULL,
+      destination_name TEXT NOT NULL,
       mode TEXT NOT NULL DEFAULT 'fastest',
       total_minutes INTEGER NOT NULL,
       total_fare INTEGER NOT NULL,
